@@ -74,6 +74,9 @@
     </div>
 
     <script>
+        // 设置 axios 基础路径，自动适配部署路径
+        axios.defaults.baseURL = window.location.pathname.replace(/\/[^/]*$/, '') || '';
+
         Vue.config.productionTip = false;
         
         // 模拟数据 - 从集中管理文件导入

@@ -2,8 +2,7 @@
 <web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
-         version="4.0"
-         metadata-complete="false">
+         version="4.0">
 
     <display-name>CRM System</display-name>
 
@@ -16,6 +15,70 @@
         <filter-name>CharsetFilter</filter-name>
         <url-pattern>/*</url-pattern>
     </filter-mapping>
+
+    <!-- Servlet 显式注册 -->
+    <servlet>
+        <servlet-name>AuthServlet</servlet-name>
+        <servlet-class>com.zpark.crm.servlet.AuthServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>AuthServlet</servlet-name>
+        <url-pattern>/auth/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>CustomerServlet</servlet-name>
+        <servlet-class>com.zpark.crm.servlet.CustomerServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>CustomerServlet</servlet-name>
+        <url-pattern>/customer/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>SalesmanServlet</servlet-name>
+        <servlet-class>com.zpark.crm.servlet.SalesmanServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>SalesmanServlet</servlet-name>
+        <url-pattern>/salesman/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>FollowServlet</servlet-name>
+        <servlet-class>com.zpark.crm.servlet.FollowServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>FollowServlet</servlet-name>
+        <url-pattern>/follow/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>InteractionServlet</servlet-name>
+        <servlet-class>com.zpark.crm.servlet.InteractionServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>InteractionServlet</servlet-name>
+        <url-pattern>/interaction/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>PrivilegesServlet</servlet-name>
+        <servlet-class>com.zpark.crm.servlet.PrivilegesServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>PrivilegesServlet</servlet-name>
+        <url-pattern>/privileges/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>StatisticsServlet</servlet-name>
+        <servlet-class>com.zpark.crm.servlet.StatisticsServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>StatisticsServlet</servlet-name>
+        <url-pattern>/statistics/*</url-pattern>
+    </servlet-mapping>
 
     <!-- 欢迎页面 -->
     <welcome-file-list>

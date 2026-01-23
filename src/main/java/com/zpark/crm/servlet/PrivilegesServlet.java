@@ -6,13 +6,10 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
-import javax.servlet.annotation.WebServlet;
-
 /**
  * 客户权益模块
  * - 客户权益查询           /privileges/query    query()
  */
-@WebServlet("/privileges/*")
 public class PrivilegesServlet extends HttpServlet {
 
     @Override

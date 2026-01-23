@@ -6,8 +6,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
-import javax.servlet.annotation.WebServlet;
-
 /**
  * 跟进记录模块
  * - 新增跟进记录      /follow/add            add()
@@ -15,7 +13,6 @@ import javax.servlet.annotation.WebServlet;
  * - 跟进时间标记      /follow/time          time()
  * - 展示跟进记录      /follow/list          list()
  */
-@WebServlet("/follow/*")
 public class FollowServlet extends HttpServlet {
 
     @Override

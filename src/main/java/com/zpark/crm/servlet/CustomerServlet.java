@@ -1,13 +1,11 @@
 package com.zpark.crm.servlet;
 
-import com.alibaba.fastjson2.JSON;
 import com.zpark.crm.common.R;
 import com.zpark.crm.entity.Customer;
 import com.zpark.crm.service.CustomerService;
 import com.zpark.crm.service.impl.CustomerServiceImpl;
 
 import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -25,7 +23,6 @@ import java.util.List;
  * - 修改客户的标签        /customer/updateTag    updateTag()
  * - 删除客户的标签        /customer/deleteTag    deleteTag()
  */
-@WebServlet("/customer/*")
 public class CustomerServlet extends HttpServlet {
 
     private CustomerService customerService = new CustomerServiceImpl();

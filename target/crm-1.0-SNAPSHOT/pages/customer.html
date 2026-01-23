@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户管理</title>
+    <link rel="stylesheet" href="../assets/css/common.css">
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <style>
+        /* 标签样式 */
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .tag-item {
+            background-color: #ecf5ff;
+            color: #409eff;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+        
+        .tags-select {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .tag-option {
+            background-color: #f5f7fa;
+            color: #606266;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .tag-option:hover {
+            background-color: #ecf5ff;
+            color: #409eff;
+        }
+        
+        .tag-selected {
+            background-color: #409eff;
+            color: #fff;
+        }
+        
+        .tag-selected:hover {
+            background-color: #66b1ff;
+        }
+    </style>
+    <script src="../assets/js/vue.js"></script>
+    <script src="../assets/js/axios.js"></script>
+    <script src="../assets/js/qs.js"></script>
+    <!-- 模拟数据文件 -->
+    <script type="module" src="../assets/js/mockData.js"></script>
+</head>
+<body>
+    <div id="customerApp">
+        <div class="search-bar">
+            <input 
+                type="text" 
+                v-model="searchForm.keyword" 
+                placeholder="客户姓名/电话" 
+                style="width: 200px;"
+            >
+            <select v-model="searchForm.customerType" style="width: 150px;">
+                <option value="">全部客户类型</option>
+                <option value="0">潜在客户</option>
+                <option value="1">正式客户</option>
+                <option value="2">忠诚客户</option>
+            </select>
+            <select v-model="searchForm.sourceChannel" style="width: 150px;">
+                <option value="">全部来源渠道</option>
+                <option value="0">线上</option>
+                <option value="1">线下</option>
+                <option value="2">转介绍</option>
+                <option value="3">投放</option>
+            </select>
+<!--            <select v-model="searchForm.tag" style="width: 150px;">-->
+<!--                <option value="">全部标签</option>-->
+<!--                <option v-for="tag in tagList" :key="tag.tagId" :value="tag.tagId">-->
+<!--                    {{ tag.tagName }}-->
+<!--                </option>-->
+<!--            </select>-->
+            <button class="btn btn-primary search-btn" @click="getCustomerList">查询</button>
+            <button class="btn btn-success add-btn" @click="showAddModal = true">新增客户</button>
+            <div class="upload-area" @click="document.getElementById('fileInput').click()" style="display: inline-block; padding: 8px 20px; background-color: #67c23a; color: #fff; border-radius: 4px; cursor: pointer; font-size: 14px;">
+                <input type="file" id="fileInput" style="display: none;" accept=".xlsx,.xls" @change="handleFileUpload">
+                导入Excel
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table v-if="!loading && customerList.length > 0">
+                <thead>
+                    <tr>
+                        <th>客户ID</th>
+                        <th>客户姓名</th>
+                        <th>联系电话</th>
+                        <th>客户类型</th>
+                        <th>来源渠道</th>
+                        <th>所属销售</th>
+                        <th>客户标签</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="item in customerList" :key="item.customerId">
+                        <td>{{ item.customerId }}</td>
+                        <td>{{ item.customerName }}</td>
+                        <td>{{ item.phone }}</td>
+                        <td>{{ getCustomerTypeName(item.customerType) }}</td>
+                        <td>{{ getSourceChannelName(item.sourceChannel) }}</td>
+                        <td>{{ item.salesmanName }}</td>
+                        <td>
+                            <div class="tags-container">
+                                <span 
+                                    v-for="tag in item.tags" 
+                                    :key="tag.tagId" 
+                                    class="tag-item"
+                                >
+                                    {{ tag.tagName }}
+                                </span>
+                            </div>
+                        </td>
+                        <td>{{ formatTime(item.createTime) }}</td>
+                        <td>
+                            <button class="btn btn-primary operate-btn edit-btn" @click="editCustomer(item)">编辑</button>
+                            <button class="btn btn-danger operate-btn delete-btn" @click="deleteCustomer(item.customerId)">删除</button>
+                            <button class="btn btn-warning operate-btn" @click="showTagModal = true; currentCustomer = item">编辑标签</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div v-if="loading" class="loading-container">加载中...</div>
+            <div v-if="!loading && customerList.length === 0" class="empty-container">
+                <div>暂无客户数据</div>
+                <button class="btn btn-success add-btn" style="margin-top: 10px;" @click="showAddModal = true">新增客户</button>
+            </div>
+        </div>
+
+        <!-- 新增/编辑客户弹窗 -->
+        <div v-if="showAddModal || showEditModal" class="modal-mask">
+            <div class="modal-content">
+                <div class="modal-title">{{ showEditModal ? '编辑客户' : '新增客户' }}</div>
+                <div class="modal-form">
+                    <div class="modal-form-item">
+                        <label>客户姓名</label>
+                        <input 
+                            type="text" 
+                            v-model="formData.customerName" 
+                            placeholder="请输入客户姓名"
+                        >
+                    </div>
+                    <div class="modal-form-item">
+                        <label>联系电话/微信</label>
+                        <input 
+                            type="text" 
+                            v-model="formData.phone" 
+                            placeholder="请输入联系电话/微信"
+                        >
+                    </div>
+                    <div class="modal-form-item">
+                        <label>邮箱地址</label>
+                        <input
+                                type="text"
+                                v-model="formData.email"
+                                placeholder="请输入邮箱地址"
+                        >
+                    </div>
+                    <div class="modal-form-item">
+                        <label>客户所在地区</label>
+                        <input
+                                type="text"
+                                v-model="formData.region"
+                                placeholder="请输入客户所在地区"
+                        >
+                    </div>
+                    <div class="modal-form-item">
+                        <label>客户所属行业</label>
+                        <input
+                                type="text"
+                                v-model="formData.industry"
+                                placeholder="请输入行业方向"
+                        >
+                    </div>
+                    <div class="modal-form-item">
+                        <label>客户类型</label>
+                        <select v-model="formData.customerType">
+                            <option value="0">潜在客户</option>
+                            <option value="1">正式客户</option>
+                            <option value="2">忠诚客户</option>
+                        </select>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>来源渠道</label>
+                        <select v-model="formData.sourceChannel">
+                            <option value="0">线上</option>
+                            <option value="1">线下</option>
+                            <option value="2">转介绍</option>
+                            <option value="3">投放</option>
+                        </select>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>所属销售</label>
+                        <select v-model="formData.salesmanId">
+                            <option 
+                                v-for="salesman in salesmanList" 
+                                :key="salesman.salesmanId" 
+                                :value="salesman.salesmanId"
+                            >
+                                {{ salesman.salesmanName }}
+                            </option>
+                        </select>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>客户标签</label>
+                        <div class="tags-select">
+                            <span 
+                                v-for="tag in tagList" 
+                                :key="tag.tagId"
+                                :class="['tag-option', formData.tags.includes(tag.tagId) ? 'tag-selected' : '']"
+                                @click="toggleTag(tag.tagId)"
+                            >
+                                {{ tag.tagName }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-default" @click="closeModal">取消</button>
+                    <button class="btn btn-primary" @click="saveCustomer">{{ showEditModal ? '保存' : '新增' }}</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 编辑标签弹窗 -->
+        <div v-if="showTagModal" class="modal-mask">
+            <div class="modal-content">
+                <div class="modal-title">编辑客户标签</div>
+                <div class="modal-form">
+                    <div class="modal-form-item">
+                        <label>客户名称</label>
+                        <input type="text" :value="currentCustomer?.customerName" disabled>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>当前标签</label>
+                        <div class="tags-container">
+                            <span 
+                                v-for="tag in currentCustomer?.tags" 
+                                :key="tag.tagId" 
+                                class="tag-item"
+                            >
+                                {{ tag.tagName }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>选择标签</label>
+                        <div class="tags-select">
+                            <span 
+                                v-for="tag in tagList" 
+                                :key="tag.tagId"
+                                :class="['tag-option', selectedTags.includes(tag.tagId) ? 'tag-selected' : '']"
+                                @click="toggleSelectedTag(tag.tagId)"
+                            >
+                                {{ tag.tagName }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-default" @click="closeTagModal">取消</button>
+                    <button class="btn btn-primary" @click="saveTags">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟数据 - 从集中管理文件导入
+        const salesmanListMock = {
+            code: 200,
+            data: [
+                { salesmanId: 2, salesmanName: '李销售' },
+                { salesmanId: 3, salesmanName: '王销售' },
+                { salesmanId: 4, salesmanName: '刘销售' }
+            ]
+        };
+
+        const customerListMock = {
+            code: 200,
+            data: [
+                {
+                    customerId: 1,
+                    customerName: '赵潜在',
+                    phone: '13900139001',
+                    customerType: 0,
+                    sourceChannel: 3,
+                    salesmanName: '李销售',
+                    createTime: '2024-06-01 10:00:00'
+                },
+                {
+                    customerId: 2,
+                    customerName: '钱正式',
+                    phone: '13900139002',
+                    customerType: 1,
+                    sourceChannel: 2,
+                    salesmanName: '李销售',
+                    createTime: '2024-06-02 11:00:00'
+                },
+                {
+                    customerId: 3,
+                    customerName: '孙忠诚',
+                    phone: '13900139003',
+                    customerType: 2,
+                    sourceChannel: 1,
+                    salesmanName: '王销售',
+                    createTime: '2024-06-03 14:00:00'
+                }
+            ]
+        };
+
+        const saveCustomerMock = {
+            code: 200,
+            msg: ''
+        };
+
+        const deleteCustomerMock = {
+            code: 200,
+            msg: '删除成功'
+        };
+
+        new Vue({
+            el: '#customerApp',
+            data: {
+                loading: false,
+                searchForm: {
+                    keyword: '',
+                    customerType: '',
+                    sourceChannel: '',
+                },
+                customerList: [],
+                salesmanList: [],
+                tagList: [],
+                showAddModal: false,
+                showEditModal: false,
+                showTagModal: false,
+                currentCustomer: null,
+                selectedTags: [],
+                formData: {
+                    customerId: '',
+                    customerName: '',
+                    phone: '',
+                    email: '',
+                    industry: '',
+                    region: '',
+                    customerType: '0',
+                    sourceChannel: '0',
+                    salesmanId: '',
+                    tags: []
+                }
+            },
+            async created() {
+                await Promise.all([
+                    this.getSalesmanList(),
+                    this.getTagList(),
+                    this.getCustomerList()
+                ]);
+            },
+            methods: {
+                formatTime(time) {
+                    if (!time) return '';
+                    return new Date(time).toLocaleString();
+                },
+                getCustomerTypeName(type) {
+                    const map = {
+                        '0': '潜在客户',
+                        '1': '正式客户',
+                        '2': '忠诚客户'
+                    };
+                    return map[type] || '未知';
+                },
+                getSourceChannelName(channel) {
+                    const map = {
+                        '0': '线上',
+                        '1': '线下',
+                        '2': '转介绍',
+                        '3': '投放'
+                    };
+                    return map[channel] || '未知';
+                },
+                async getSalesmanList() {
+                    try {
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        var res = await axios.post('/salesman/list');
+                        // 使用模拟数据
+                        this.salesmanList = res.data.data;
+                        
+                        if (this.salesmanList.length > 0) {
+                            this.formData.salesmanId = this.salesmanList[0].salesmanId;
+                        }
+                    } catch (error) {
+                        console.error('获取销售人员列表失败：', error);
+                        alert('获取销售人员数据失败');
+                    }
+                },
+                
+                async getTagList() {
+                    try {
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // const res = await axios.get('/api/tag/list');
+                        // this.tagList = res.data;
+                        
+                        // 使用模拟数据
+                        this.tagList = [
+                            { tagId: '1', tagName: '高价值' },
+                            { tagId: '2', tagName: '意向明确' },
+                            { tagId: '3', tagName: '需重点维护' },
+                            { tagId: '4', tagName: '潜在客户' },
+                            { tagId: '5', tagName: '长期合作' }
+                        ];
+                    } catch (error) {
+                        console.error('获取标签列表失败：', error);
+                    }
+                },
+                
+                toggleTag(tagId) {
+                    const index = this.formData.tags.indexOf(tagId);
+                    if (index > -1) {
+                        this.formData.tags.splice(index, 1);
+                    } else {
+                        this.formData.tags.push(tagId);
+                    }
+                },
+                
+                toggleSelectedTag(tagId) {
+                    const index = this.selectedTags.indexOf(tagId);
+                    if (index > -1) {
+                        this.selectedTags.splice(index, 1);
+                    } else {
+                        this.selectedTags.push(tagId);
+                    }
+                },
+                async getCustomerList() {
+                    this.loading = true;
+                    try {
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        var res = await axios.post('/customer/list',Qs.stringify(this.searchForm));
+                        // this.customerList = res.data;
+                        this.customerList = res.data.data;
+                    } catch (error) {
+                        console.error('获取客户列表失败：', error);
+                        alert('获取客户数据失败，请刷新页面重试');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                editCustomer(item) {
+                    // 处理标签数据，将对象数组转换为ID数组
+                    const tagIds = item.tags ? item.tags.map(tag => tag.tagId) : [];
+                    this.formData = { ...item, tags: tagIds };
+                    this.showEditModal = true;
+                },
+                closeModal() {
+                    this.showAddModal = false;
+                    this.showEditModal = false;
+                    this.formData = {
+                        customerId: '',
+                        customerName: '',
+                        phone: '',
+                        customerType: '0',
+                        sourceChannel: '0',
+                        salesmanId: this.salesmanList.length > 0 ? this.salesmanList[0].salesmanId : '',
+                        tags: []
+                    };
+                },
+                closeTagModal() {
+                    this.showTagModal = false;
+                    this.currentCustomer = null;
+                    this.selectedTags = [];
+                },
+                saveTags() {
+                    // 预留接口 - 实际开发时替换为真实接口调用
+                    // try {
+                    //     await axios.post(`/api/customer/${this.currentCustomer.customerId}/tags`, {
+                    //         tagIds: this.selectedTags
+                    //     });
+                    //     alert('标签更新成功');
+                    //     this.closeTagModal();
+                    //     this.getCustomerList();
+                    // } catch (error) {
+                    //     console.error('更新标签失败：', error);
+                    //     alert('更新标签失败，请稍后重试');
+                    // }
+                    
+                    // 模拟成功
+                    alert('标签更新成功');
+                    this.closeTagModal();
+                    this.getCustomerList();
+                },
+                handleFileUpload(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    
+                    // 预留接口 - 实际开发时替换为真实接口调用
+                    // try {
+                    //     const formData = new FormData();
+                    //     formData.append('file', file);
+                    //     
+                    //     await axios.post('/api/customer/import', formData, {
+                    //         headers: {
+                    //             'Content-Type': 'multipart/form-data'
+                    //         }
+                    //     });
+                    //     alert('Excel导入成功');
+                    //     this.getCustomerList();
+                    //     e.target.value = ''; // 清空文件输入
+                    // } catch (error) {
+                    //     console.error('Excel导入失败：', error);
+                    //     alert('Excel导入失败，请稍后重试');
+                    //     e.target.value = '';
+                    // }
+                    
+                    // 模拟成功
+                    alert('Excel导入成功');
+                    this.getCustomerList();
+                    e.target.value = ''; // 清空文件输入
+                },
+                async saveCustomer() {
+                    if (!this.formData.customerName || !this.formData.phone) {
+                        alert('客户姓名和联系电话不能为空');
+                        return;
+                    }
+
+                    try {
+                        let res;
+                        console.log(this.formData)
+                       // 预留接口 - 实际开发时替换为真实接口调用
+                        if (this.showEditModal) {
+                            //res = await axios.put(`/api/customer/${this.formData.customerId}`, this.formData);
+                        } else {
+                            res = await axios.post('/customer/add', Qs.stringify(this.formData));
+                        }
+
+                        if (res.data.code == 1) {
+                            alert(res.data.msg);
+                            this.closeModal();
+                            this.getCustomerList();
+                        } else {
+                            alert(res.msg || '操作失败');
+                        }
+                    } catch (error) {
+                        console.error('保存客户失败：', error);
+                        alert('网络异常，请稍后重试');
+                    }
+                },
+                async deleteCustomer(id) {
+                    if (!confirm('确定要删除该客户吗？')) return;
+
+                    try {
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // const res = await axios.delete(`/api/customer/${id}`);
+                        
+                        // 使用模拟数据
+                        const res = deleteCustomerMock;
+                        
+                        if (res.code === 200) {
+                            alert(res.msg);
+                            this.getCustomerList();
+                        } else {
+                            alert(res.msg || '删除失败');
+                        }
+                    } catch (error) {
+                        console.error('删除客户失败：', error);
+                        alert('网络异常，请稍后重试');
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

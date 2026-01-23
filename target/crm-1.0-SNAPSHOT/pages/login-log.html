@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录日志</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei";
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #f5f7fa;
+            overflow: auto;
+            padding: 0;
+            margin: 0;
+        }
+        #loginLogApp {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+        }
+        
+        /* 搜索栏 */
+        .search-bar {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        /* 表格容器 */
+        .table-container {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background-color: #f5f7fa;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        tr:hover {
+            background-color: #fafafa;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        
+        .btn-primary {
+            background-color: #409eff;
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            background-color: #66b1ff;
+        }
+        
+        /* 加载/空数据 */
+        .loading-container,
+        .empty-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #999;
+            font-size: 14px;
+        }
+        
+        /* 状态样式 */
+        .status-success {
+            color: #67c23a;
+        }
+        
+        .status-fail {
+            color: #f56c6c;
+        }
+        
+        /* 输入框样式 */
+        input, select {
+            height: 40px;
+            padding: 0 10px;
+            border: 1px solid #e6e6e6;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        /* 分页样式 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            gap: 10px;
+        }
+        
+        .pagination button {
+            padding: 5px 12px;
+            border: 1px solid #e6e6e6;
+            background: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .pagination button.active {
+            background-color: #409eff;
+            color: #fff;
+            border-color: #409eff;
+        }
+    </style>
+    <script src="../assets/js/vue.js"></script>
+    <script src="../assets/js/axios.js"></script>
+</head>
+<body>
+    <div id="loginLogApp">
+        <div class="search-bar">
+            <input 
+                type="text" 
+                v-model="searchForm.employeeNo" 
+                placeholder="请输入工号" 
+                style="width: 150px;"
+            >
+            <input 
+                type="text" 
+                v-model="searchForm.ip" 
+                placeholder="请输入IP地址" 
+                style="width: 150px;"
+            >
+            <select v-model="searchForm.status" style="width: 120px;">
+                <option value="">全部状态</option>
+                <option value="1">成功</option>
+                <option value="0">失败</option>
+            </select>
+            <input 
+                type="date" 
+                v-model="searchForm.startDate" 
+                style="width: 150px;"
+            >
+            <input 
+                type="date" 
+                v-model="searchForm.endDate" 
+                style="width: 150px;"
+            >
+            <button class="btn btn-primary" @click="getLoginLogList">查询</button>
+        </div>
+
+        <div class="table-container">
+            <table v-if="!loading && loginLogList.length > 0">
+                <thead>
+                    <tr>
+                        <th>工号</th>
+                        <th>姓名</th>
+                        <th>登录IP</th>
+                        <th>登录时间</th>
+                        <th>登录状态</th>
+                        <th>备注</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="log in loginLogList" :key="log.id">
+                        <td>{{ log.employeeNo }}</td>
+                        <td>{{ log.userName }}</td>
+                        <td>{{ log.ip }}</td>
+                        <td>{{ formatTime(log.loginTime) }}</td>
+                        <td :class="log.status === 1 ? 'status-success' : 'status-fail'">
+                            {{ log.status === 1 ? '成功' : '失败' }}
+                        </td>
+                        <td>{{ log.remark || '-' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div v-if="loading" class="loading-container">加载中...</div>
+            <div v-if="!loading && loginLogList.length === 0" class="empty-container">
+                暂无登录日志数据
+            </div>
+            
+            <!-- 分页 -->
+            <div v-if="!loading && loginLogList.length > 0" class="pagination">
+                <button @click="changePage(1)" :disabled="currentPage === 1">首页</button>
+                <button @click="changePage(currentPage - 1)" :disabled="currentPage === 1">上一页</button>
+                <span>第 {{ currentPage }} / {{ totalPages }} 页</span>
+                <button @click="changePage(currentPage + 1)" :disabled="currentPage === totalPages">下一页</button>
+                <button @click="changePage(totalPages)" :disabled="currentPage === totalPages">末页</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Vue.config.productionTip = false;
+        
+        // 模拟数据
+        const loginLogMock = {
+            code: 200,
+            data: {
+                list: [
+                    {
+                        id: 1,
+                        employeeNo: 'admin001',
+                        userName: '张主管',
+                        ip: '192.168.1.100',
+                        loginTime: '2024-06-10 09:15:30',
+                        status: 1,
+                        remark: ''
+                    },
+                    {
+                        id: 2,
+                        employeeNo: 'sales001',
+                        userName: '李销售',
+                        ip: '192.168.1.101',
+                        loginTime: '2024-06-10 09:20:15',
+                        status: 1,
+                        remark: ''
+                    },
+                    {
+                        id: 3,
+                        employeeNo: 'sales002',
+                        userName: '王销售',
+                        ip: '192.168.1.102',
+                        loginTime: '2024-06-10 09:25:45',
+                        status: 0,
+                        remark: '密码错误'
+                    },
+                    {
+                        id: 4,
+                        employeeNo: 'sales002',
+                        userName: '王销售',
+                        ip: '192.168.1.102',
+                        loginTime: '2024-06-10 09:26:00',
+                        status: 1,
+                        remark: ''
+                    },
+                    {
+                        id: 5,
+                        employeeNo: 'admin001',
+                        userName: '张主管',
+                        ip: '192.168.1.100',
+                        loginTime: '2024-06-09 18:30:00',
+                        status: 1,
+                        remark: ''
+                    }
+                ],
+                total: 5,
+                page: 1,
+                pageSize: 10
+            }
+        };
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            new Vue({
+                el: '#loginLogApp',
+                data: {
+                    loading: false,
+                    searchForm: {
+                        employeeNo: '',
+                        ip: '',
+                        status: '',
+                        startDate: '',
+                        endDate: ''
+                    },
+                    loginLogList: [],
+                    currentPage: 1,
+                    pageSize: 10,
+                    total: 0,
+                    totalPages: 0
+                },
+                mounted() {
+                    this.getLoginLogList();
+                },
+                methods: {
+                    formatTime(time) {
+                        if (!time) return '';
+                        return new Date(time).toLocaleString();
+                    },
+                    
+                    getLoginLogList() {
+                        this.loading = true;
+                        
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     const res = await axios.get('/api/login-log/list', {
+                        //         params: {
+                        //             ...this.searchForm,
+                        //             page: this.currentPage,
+                        //             pageSize: this.pageSize
+                        //         }
+                        //     });
+                        //     this.loginLogList = res.data.list;
+                        //     this.total = res.data.total;
+                        //     this.totalPages = Math.ceil(this.total / this.pageSize);
+                        // } catch (error) {
+                        //     console.error('获取登录日志失败:', error);
+                        //     alert('获取登录日志失败，请刷新页面重试');
+                        // } finally {
+                        //     this.loading = false;
+                        // }
+                        
+                        // 使用模拟数据
+                        setTimeout(() => {
+                            const res = loginLogMock;
+                            this.loginLogList = res.data.list;
+                            this.total = res.data.total;
+                            this.totalPages = Math.ceil(this.total / this.pageSize);
+                            this.loading = false;
+                        }, 500);
+                    },
+                    
+                    changePage(page) {
+                        if (page < 1 || page > this.totalPages) return;
+                        this.currentPage = page;
+                        this.getLoginLogList();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

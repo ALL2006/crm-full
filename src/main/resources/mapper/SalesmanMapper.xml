@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zpark.crm.dao.SalesmanMapper">
+
+    <select id="selectLikeName" resultType="com.zpark.crm.entity.Salesman">
+        select * from sys_salesman where salesman_name like concat('%',#{name},'%')
+    </select>
+
+    <select id="selectByEmployeeNo" resultType="com.zpark.crm.entity.Salesman">
+        select * from sys_salesman where employee_no = #{number}
+    </select>
+
+    <select id="selectByDepartment" resultType="com.zpark.crm.entity.Salesman">
+        select * from sys_salesman where department = #{department}
+    </select>
+
+    <select id="selectAll" resultType="com.zpark.crm.entity.Salesman">
+        select * from sys_salesman
+    </select>
+
+    <select id="selectByEmployeeNoAndPassword" resultType="com.zpark.crm.entity.Salesman">
+        select * from sys_salesman where employee_no = #{username} and password = #{password}
+    </select>
+</mapper>

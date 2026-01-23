@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>销售人员管理</title>
+    <!-- 引入外部CSS样式 -->
+    <link rel="stylesheet" href="../assets/css/common.css">
+    <!-- 页面特定样式 -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei";
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #f5f7fa;
+            overflow: auto;
+            padding: 0;
+            margin: 0;
+        }
+        #salesmanApp {
+            width: 100%;
+            height: 100%;
+            padding: 10px;
+        }
+        
+        /* 搜索栏 */
+        .search-bar {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        
+        /* 表格容器 */
+        .table-container {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            width: 100%;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        /* 加载/空数据 */
+        .loading-container,
+        .empty-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #999;
+            font-size: 14px;
+        }
+        
+        .empty-container {
+            flex-direction: column;
+        }
+    </style>
+    <script src="../assets/js/vue.js"></script>
+    <script src="../assets/js/qs.js"></script>
+    <script src="../assets/js/axios.js"></script>
+    <!-- 模拟数据文件 -->
+    <script type="module" src="../assets/js/mockData.js"></script>
+</head>
+<body>
+    <div id="salesmanApp">
+        <div class="search-bar">
+            <input 
+                type="text" 
+                v-model="searchForm.name"
+                placeholder="姓名"
+                style="width: 200px;"
+            >
+            <input
+                    type="text"
+                    v-model="searchForm.number"
+                    placeholder="工号"
+                    style="width: 200px;"
+            >
+            <input
+                    type="text"
+                    v-model="searchForm.department"
+                    placeholder="部门"
+                    style="width: 200px;"
+            >
+<!--            <select v-model="searchForm.roleType" style="width: 150px;">-->
+<!--                <option value="">全部角色</option>-->
+<!--                <option value="0">销售人员</option>-->
+<!--                <option value="1">主管</option>-->
+<!--            </select>-->
+<!--            <select v-model="searchForm.accountStatus" style="width: 150px;">-->
+<!--                <option value="">全部状态</option>-->
+<!--                <option value="0">禁用</option>-->
+<!--                <option value="1">启用</option>-->
+<!--            </select>-->
+            <button class="btn btn-primary search-btn" @click="getSalesmanList">查询</button>
+            <button class="btn btn-success add-btn" @click="showAddModal = true">新增销售人员</button>
+        </div>
+
+        <div class="table-container">
+            <table v-if="!loading && salesmanList.length > 0">
+                <thead>
+                    <tr>
+                        <th>销售ID</th>
+                        <th>工号</th>
+                        <th>姓名</th>
+                        <th>所属部门</th>
+                        <th>联系电话</th>
+                        <th>角色类型</th>
+                        <th>账号状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="item in salesmanList" :key="item.salesmanId">
+                        <td>{{ item.salesmanId }}</td>
+                        <td>{{ item.employeeNo }}</td>
+                        <td>{{ item.salesmanName }}</td>
+                        <td>{{ item.department || '未设置' }}</td>
+                        <td>{{ item.contactPhone || '未设置' }}</td>
+                        <td>{{ item.roleType === 1 ? '主管' : '销售人员' }}</td>
+                        <td>{{ item.accountStatus === 1 ? '启用' : '禁用' }}</td>
+                        <td>{{ formatTime(item.createTime) }}</td>
+                        <td>
+                            <button class="btn btn-primary operate-btn" @click="editSalesman(item)">编辑</button>
+                            <button class="btn btn-warning operate-btn" @click="toggleStatus(item)">
+                                {{ item.accountStatus === 1 ? '禁用' : '启用' }}
+                            </button>
+                            <button class="btn btn-default operate-btn" @click="resetPassword(item.salesmanId)">重置密码</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div v-if="loading" class="loading-container">加载中...</div>
+            <div v-if="!loading && salesmanList.length === 0" class="empty-container">
+                <div>暂无销售人员数据</div>
+                <button class="btn btn-success add-btn" style="margin-top: 10px;" @click="showAddModal = true">新增销售人员</button>
+            </div>
+        </div>
+
+        <!-- 新增/编辑弹窗 -->
+        <div v-if="showAddModal || showEditModal" class="modal-mask">
+            <div class="modal-content">
+                <div class="modal-title">{{ showEditModal ? '编辑销售人员' : '新增销售人员' }}</div>
+                <div class="modal-form">
+                    <div class="modal-form-item" v-if="!showEditModal">
+                        <label>工号</label>
+                        <input 
+                            type="text" 
+                            v-model="formData.employeeNo" 
+                            placeholder="请输入工号（登录账号）"
+                        >
+                    </div>
+                    <div class="modal-form-item">
+                        <label>姓名</label>
+                        <input 
+                            type="text" 
+                            v-model="formData.salesmanName" 
+                            placeholder="请输入姓名"
+                        >
+                    </div>
+                    <div class="modal-form-item">
+                        <label>所属部门</label>
+                        <input 
+                            type="text" 
+                            v-model="formData.department" 
+                            placeholder="请输入所属部门"
+                        >
+                    </div>
+                    <div class="modal-form-item">
+                        <label>联系电话</label>
+                        <input 
+                            type="text" 
+                            v-model="formData.contactPhone" 
+                            placeholder="请输入联系电话"
+                        >
+                    </div>
+                    <div class="modal-form-item">
+                        <label>角色类型</label>
+                        <select v-model="formData.roleType">
+                            <option value="0">销售人员</option>
+                            <option value="1">主管</option>
+                        </select>
+                    </div>
+                    <div class="modal-form-item" v-if="showEditModal">
+                        <label>账号状态</label>
+                        <select v-model="formData.accountStatus">
+                            <option value="1">启用</option>
+                            <option value="0">禁用</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-default" @click="closeModal">取消</button>
+                    <button class="btn btn-primary" @click="saveSalesman">{{ showEditModal ? '保存' : '新增' }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Vue.config.productionTip = false;
+        
+        // 模拟数据 - 从集中管理文件导入
+        const salesmanListMock = {
+            code: 200,
+            data: [
+                {
+                    salesmanId: 1,
+                    employeeNo: 'admin001',
+                    salesmanName: '张主管',
+                    department: '销售部',
+                    contactPhone: '13800138000',
+                    roleType: 1,
+                    accountStatus: 1,
+                    createTime: '2024-05-01 09:00:00'
+                },
+                {
+                    salesmanId: 2,
+                    employeeNo: 'sales001',
+                    salesmanName: '李销售',
+                    department: '销售一部',
+                    contactPhone: '13800138001',
+                    roleType: 0,
+                    accountStatus: 1,
+                    createTime: '2024-05-02 10:00:00'
+                },
+                {
+                    salesmanId: 3,
+                    employeeNo: 'sales002',
+                    salesmanName: '王销售',
+                    department: '销售一部',
+                    contactPhone: '13800138002',
+                    roleType: 0,
+                    accountStatus: 1,
+                    createTime: '2024-05-03 11:00:00'
+                },
+                {
+                    salesmanId: 4,
+                    employeeNo: 'sales003',
+                    salesmanName: '刘销售',
+                    department: '销售二部',
+                    contactPhone: '13800138003',
+                    roleType: 0,
+                    accountStatus: 0,
+                    createTime: '2024-05-04 14:00:00'
+                }
+            ]
+        };
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            new Vue({
+                el: '#salesmanApp',
+                data: {
+                    loading: false,
+                    searchForm: {
+                        name: '',
+                        number: '',
+                        department: ''
+                    },
+                    salesmanList: [],
+                    showAddModal: false,
+                    showEditModal: false,
+                    formData: {
+                        salesmanId: '',
+                        employeeNo: '',
+                        salesmanName: '',
+                        department: '',
+                        contactPhone: '',
+                        roleType: '0',
+                        accountStatus: '1'
+                    }
+                },
+                mounted() {
+                    this.getSalesmanList();
+                },
+                methods: {
+                    formatTime(time) {
+                        if (!time) return '';
+                        return new Date(time).toLocaleString();
+                    },
+                    async getSalesmanList() {
+                        this.loading = true;
+                        
+                        //预留接口 - 实际开发时替换为真实接口调用
+                        try {
+                            const res = await axios.post('/salesman/list',Qs.stringify(this.searchForm));
+                            this.salesmanList = res.data.data;
+                        } catch (error) {
+                            console.error('获取销售人员列表失败:', error);
+                            alert('获取销售人员数据失败，请刷新页面重试');
+                        } finally {
+                            this.loading = false;
+                        }
+                        
+                        // 使用模拟数据
+                        // setTimeout(() => {
+                        //     this.salesmanList = salesmanListMock.data;
+                        //     this.loading = false;
+                        // }, 500);
+                    },
+                    editSalesman(item) {
+                        this.formData = { ...item };
+                        this.showEditModal = true;
+                    },
+                    closeModal() {
+                        this.showAddModal = false;
+                        this.showEditModal = false;
+                        this.formData = {
+                            salesmanId: '',
+                            employeeNo: '',
+                            salesmanName: '',
+                            department: '',
+                            contactPhone: '',
+                            roleType: '0',
+                            accountStatus: '1'
+                        };
+                    },
+                    saveSalesman() {
+                        if (!this.formData.salesmanName) {
+                            alert('姓名不能为空');
+                            return;
+                        }
+                        if (this.showAddModal && !this.formData.employeeNo) {
+                            alert('工号不能为空');
+                            return;
+                        }
+                        
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     let res;
+                        //     if (this.showEditModal) {
+                        //         res = await axios.put(`/api/salesman/${this.formData.salesmanId}`, this.formData);
+                        //     } else {
+                        //         res = await axios.post('/api/salesman', this.formData);
+                        //     }
+                        //     if (res.code === 200) {
+                        //         alert(this.showEditModal ? '编辑成功' : '新增成功，默认密码：123456');
+                        //         this.closeModal();
+                        //         this.getSalesmanList();
+                        //     } else {
+                        //         alert(res.msg || '操作失败');
+                        //     }
+                        // } catch (error) {
+                        //     console.error('保存销售人员失败:', error);
+                        //     alert('网络异常，请稍后重试');
+                        // }
+                        
+                        // 使用模拟数据
+                        alert(this.showEditModal ? '编辑成功' : '新增成功，默认密码：123456');
+                        this.closeModal();
+                        this.getSalesmanList();
+                    },
+                    toggleStatus(item) {
+                        const action = item.accountStatus === 1 ? '禁用' : '启用';
+                        if (confirm(`确定要${action}【${item.salesmanName}】的账号吗？`)) {
+                            // 预留接口 - 实际开发时替换为真实接口调用
+                            // try {
+                            //     await axios.put(`/api/salesman/${item.salesmanId}/status`, {
+                            //         accountStatus: item.accountStatus === 1 ? 0 : 1
+                            //     });
+                            //     item.accountStatus = item.accountStatus === 1 ? 0 : 1;
+                            //     alert(`${action}成功`);
+                            // } catch (error) {
+                            //     console.error('切换状态失败:', error);
+                            //     alert('网络异常，请稍后重试');
+                            // }
+                            
+                            // 使用模拟数据
+                            item.accountStatus = item.accountStatus === 1 ? 0 : 1;
+                            alert(`${action}成功`);
+                        }
+                    },
+                    resetPassword(id) {
+                        if (confirm('确定要重置该销售人员的密码吗？重置后密码为：123456')) {
+                            // 预留接口 - 实际开发时替换为真实接口调用
+                            // try {
+                            //     await axios.post(`/api/salesman/${id}/reset-password`);
+                            //     alert('密码重置成功，新密码：123456');
+                            // } catch (error) {
+                            //     console.error('重置密码失败:', error);
+                            //     alert('网络异常，请稍后重试');
+                            // }
+                            
+                            // 使用模拟数据
+                            alert('密码重置成功，新密码：123456');
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

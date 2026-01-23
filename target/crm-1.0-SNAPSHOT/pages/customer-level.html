@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户分级与权益管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei";
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #f5f7fa;
+            overflow: auto;
+            padding: 0;
+            margin: 0;
+        }
+        #customerLevelApp {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+        }
+        
+        /* 标题样式 */
+        h2 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        h3 {
+            font-size: 16px;
+            color: #666;
+            margin: 20px 0 15px;
+        }
+        
+        /* 卡片样式 */
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        /* 搜索栏 */
+        .search-bar {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        
+        .btn-primary {
+            background-color: #409eff;
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            background-color: #66b1ff;
+        }
+        
+        .btn-success {
+            background-color: #67c23a;
+            color: #fff;
+        }
+        
+        .btn-success:hover {
+            background-color: #85ce61;
+        }
+        
+        .btn-warning {
+            background-color: #e6a23c;
+            color: #fff;
+        }
+        
+        .btn-warning:hover {
+            background-color: #ebb563;
+        }
+        
+        /* 输入框样式 */
+        input, select {
+            height: 40px;
+            padding: 0 10px;
+            border: 1px solid #e6e6e6;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        /* 表格样式 */
+        .table-container {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background-color: #f5f7fa;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        tr:hover {
+            background-color: #fafafa;
+        }
+        
+        /* 分级标准表格 */
+        .level-standard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .standard-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+        }
+        
+        .standard-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .standard-item {
+            margin-bottom: 15px;
+        }
+        
+        .standard-item label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .standard-item input {
+            width: 100%;
+        }
+        
+        /* 等级标签样式 */
+        .level-tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #fff;
+        }
+        
+        .level-tag.common {
+            background-color: #909399;
+        }
+        
+        .level-tag.important {
+            background-color: #e6a23c;
+        }
+        
+        .level-tag.loyal {
+            background-color: #67c23a;
+        }
+        
+        /* 权益列表 */
+        .rights-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .right-item {
+            background-color: #ecf5ff;
+            color: #409eff;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        /* 模态框样式 */
+        .modal-mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: #fff;
+            border-radius: 8px;
+            width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-title {
+            padding: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .modal-form {
+            padding: 20px;
+        }
+        
+        .modal-form-item {
+            margin-bottom: 20px;
+        }
+        
+        .modal-form-item label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .modal-form-item input,
+        .modal-form-item select,
+        .modal-form-item textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #e6e6e6;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .modal-footer {
+            padding: 20px;
+            text-align: right;
+            border-top: 1px solid #eee;
+        }
+        
+        /* 加载/空数据 */
+        .loading-container,
+        .empty-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #999;
+            font-size: 14px;
+        }
+        
+        /* 操作按钮 */
+        .operate-btn {
+            padding: 4px 10px;
+            font-size: 12px;
+            margin-right: 5px;
+        }
+    </style>
+    <script src="../assets/js/vue.js"></script>
+    <script src="../assets/js/axios.js"></script>
+</head>
+<body>
+    <div id="customerLevelApp">
+        <!-- 分级标准配置 -->
+        <div class="card">
+            <h2>客户分级标准配置</h2>
+            <div class="level-standard">
+                <div class="standard-card">
+                    <div class="standard-title">普通客户</div>
+                    <div class="standard-item">
+                        <label>成交金额阈值（元）</label>
+                        <input type="number" v-model.number="levelStandard.common.amount" placeholder="请输入金额阈值">
+                    </div>
+                    <div class="standard-item">
+                        <label>合作频次（次）</label>
+                        <input type="number" v-model.number="levelStandard.common.frequency" placeholder="请输入合作频次">
+                    </div>
+                    <div class="standard-item">
+                        <label>跟进优先级（1-10）</label>
+                        <input type="number" v-model.number="levelStandard.common.priority" placeholder="请输入优先级" min="1" max="10">
+                    </div>
+                </div>
+                
+                <div class="standard-card">
+                    <div class="standard-title">重点客户</div>
+                    <div class="standard-item">
+                        <label>成交金额阈值（元）</label>
+                        <input type="number" v-model.number="levelStandard.important.amount" placeholder="请输入金额阈值">
+                    </div>
+                    <div class="standard-item">
+                        <label>合作频次（次）</label>
+                        <input type="number" v-model.number="levelStandard.important.frequency" placeholder="请输入合作频次">
+                    </div>
+                    <div class="standard-item">
+                        <label>跟进优先级（1-10）</label>
+                        <input type="number" v-model.number="levelStandard.important.priority" placeholder="请输入优先级" min="1" max="10">
+                    </div>
+                </div>
+                
+                <div class="standard-card">
+                    <div class="standard-title">忠诚客户</div>
+                    <div class="standard-item">
+                        <label>成交金额阈值（元）</label>
+                        <input type="number" v-model.number="levelStandard.loyal.amount" placeholder="请输入金额阈值">
+                    </div>
+                    <div class="standard-item">
+                        <label>合作频次（次）</label>
+                        <input type="number" v-model.number="levelStandard.loyal.frequency" placeholder="请输入合作频次">
+                    </div>
+                    <div class="standard-item">
+                        <label>跟进优先级（1-10）</label>
+                        <input type="number" v-model.number="levelStandard.loyal.priority" placeholder="请输入优先级" min="1" max="10">
+                    </div>
+                </div>
+            </div>
+            <div style="text-align: right;">
+                <button class="btn btn-primary" @click="saveLevelStandard">保存配置</button>
+            </div>
+        </div>
+        
+        <!-- 搜索栏 -->
+        <div class="search-bar">
+            <input 
+                type="text" 
+                v-model="searchForm.keyword" 
+                placeholder="客户姓名/电话" 
+                style="width: 200px;"
+            >
+            <select v-model="searchForm.level" style="width: 150px;">
+                <option value="">全部等级</option>
+                <option value="0">普通客户</option>
+                <option value="1">重点客户</option>
+                <option value="2">忠诚客户</option>
+            </select>
+            <button class="btn btn-primary" @click="getCustomerList">查询</button>
+            <button class="btn btn-success" @click="autoGradeCustomers">自动分级</button>
+        </div>
+        
+        <!-- 客户分级列表 -->
+        <div class="card">
+            <h2>客户分级列表</h2>
+            <div class="table-container">
+                <table v-if="!loading && customerList.length > 0">
+                    <thead>
+                        <tr>
+                            <th>客户ID</th>
+                            <th>客户姓名</th>
+                            <th>联系方式</th>
+                            <th>成交金额（元）</th>
+                            <th>合作频次</th>
+                            <th>跟进优先级</th>
+                            <th>客户等级</th>
+                            <th>客户权益</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="item in customerList" :key="item.customerId">
+                            <td>{{ item.customerId }}</td>
+                            <td>{{ item.customerName }}</td>
+                            <td>{{ item.phone }}</td>
+                            <td>{{ item.dealAmount }}</td>
+                            <td>{{ item.cooperationFrequency }}</td>
+                            <td>{{ item.priority }}</td>
+                            <td>
+                                <span :class="['level-tag', getLevelClass(item.level)]">
+                                    {{ getLevelText(item.level) }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="rights-list">
+                                    <span v-for="right in item.rights" :key="right" class="right-item">
+                                        {{ right }}
+                                    </span>
+                                </div>
+                            </td>
+                            <td>
+                                <button class="btn btn-primary operate-btn" @click="showEditLevelModal = true; currentCustomer = item">调整等级</button>
+                                <button class="btn btn-success operate-btn" @click="refreshCustomerLevel(item.customerId)">刷新等级</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div v-if="loading" class="loading-container">加载中...</div>
+                <div v-if="!loading && customerList.length === 0" class="empty-container">
+                    暂无客户数据
+                </div>
+            </div>
+        </div>
+        
+        <!-- 调整客户等级弹窗 -->
+        <div v-if="showEditLevelModal" class="modal-mask">
+            <div class="modal-content">
+                <div class="modal-title">调整客户等级</div>
+                <div class="modal-form">
+                    <div class="modal-form-item">
+                        <label>客户名称</label>
+                        <input type="text" :value="currentCustomer?.customerName" disabled>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>当前等级</label>
+                        <input type="text" :value="getLevelText(currentCustomer?.level)" disabled>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>新等级</label>
+                        <select v-model="editLevelForm.level">
+                            <option value="0">普通客户</option>
+                            <option value="1">重点客户</option>
+                            <option value="2">忠诚客户</option>
+                        </select>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>调整原因</label>
+                        <textarea v-model="editLevelForm.reason" placeholder="请输入调整原因"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-default" @click="closeEditLevelModal">取消</button>
+                    <button class="btn btn-primary" @click="saveCustomerLevel">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Vue.config.productionTip = false;
+        
+        // 模拟数据
+        const customerLevelMock = {
+            code: 200,
+            data: {
+                levelStandard: {
+                    common: {
+                        amount: 0,
+                        frequency: 0,
+                        priority: 5
+                    },
+                    important: {
+                        amount: 10000,
+                        frequency: 3,
+                        priority: 8
+                    },
+                    loyal: {
+                        amount: 50000,
+                        frequency: 5,
+                        priority: 10
+                    }
+                },
+                customerList: [
+                    {
+                        customerId: 1,
+                        customerName: '赵潜在',
+                        phone: '13900139001',
+                        dealAmount: 5000,
+                        cooperationFrequency: 1,
+                        priority: 5,
+                        level: 0,
+                        rights: ['基础服务', '标准跟进']
+                    },
+                    {
+                        customerId: 2,
+                        customerName: '钱正式',
+                        phone: '13900139002',
+                        dealAmount: 15000,
+                        cooperationFrequency: 3,
+                        priority: 8,
+                        level: 1,
+                        rights: ['优先跟进', '专属折扣', '节日问候']
+                    },
+                    {
+                        customerId: 3,
+                        customerName: '孙忠诚',
+                        phone: '13900139003',
+                        dealAmount: 60000,
+                        cooperationFrequency: 6,
+                        priority: 10,
+                        level: 2,
+                        rights: ['VIP服务', '专属折扣', '优先跟进', '生日祝福', '活动邀请']
+                    }
+                ]
+            }
+        };
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            new Vue({
+                el: '#customerLevelApp',
+                data: {
+                    loading: false,
+                    searchForm: {
+                        keyword: '',
+                        level: ''
+                    },
+                    levelStandard: {
+                        common: {
+                            amount: 0,
+                            frequency: 0,
+                            priority: 5
+                        },
+                        important: {
+                            amount: 10000,
+                            frequency: 3,
+                            priority: 8
+                        },
+                        loyal: {
+                            amount: 50000,
+                            frequency: 5,
+                            priority: 10
+                        }
+                    },
+                    customerList: [],
+                    currentCustomer: null,
+                    showEditLevelModal: false,
+                    editLevelForm: {
+                        level: '0',
+                        reason: ''
+                    }
+                },
+                mounted() {
+                    this.getLevelStandard();
+                    this.getCustomerList();
+                },
+                methods: {
+                    getLevelStandard() {
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     const res = await axios.get('/api/customer/level/standard');
+                        //     this.levelStandard = res.data;
+                        // } catch (error) {
+                        //     console.error('获取分级标准失败:', error);
+                        // }
+                        
+                        // 使用模拟数据
+                        this.levelStandard = customerLevelMock.data.levelStandard;
+                    },
+                    
+                    saveLevelStandard() {
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     await axios.put('/api/customer/level/standard', this.levelStandard);
+                        //     alert('分级标准保存成功');
+                        // } catch (error) {
+                        //     console.error('保存分级标准失败:', error);
+                        //     alert('保存失败，请稍后重试');
+                        // }
+                        
+                        // 模拟成功
+                        alert('分级标准保存成功');
+                    },
+                    
+                    getCustomerList() {
+                        this.loading = true;
+                        
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     const res = await axios.get('/api/customer/level/list', {
+                        //         params: this.searchForm
+                        //     });
+                        //     this.customerList = res.data;
+                        // } catch (error) {
+                        //     console.error('获取客户列表失败:', error);
+                        //     alert('获取客户列表失败，请刷新页面重试');
+                        // } finally {
+                        //     this.loading = false;
+                        // }
+                        
+                        // 使用模拟数据
+                        setTimeout(() => {
+                            this.customerList = customerLevelMock.data.customerList;
+                            this.loading = false;
+                        }, 500);
+                    },
+                    
+                    getLevelText(level) {
+                        const map = {
+                            '0': '普通客户',
+                            '1': '重点客户',
+                            '2': '忠诚客户'
+                        };
+                        return map[level] || '未知';
+                    },
+                    
+                    getLevelClass(level) {
+                        const map = {
+                            '0': 'common',
+                            '1': 'important',
+                            '2': 'loyal'
+                        };
+                        return map[level] || '';
+                    },
+                    
+                    autoGradeCustomers() {
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     await axios.post('/api/customer/level/auto-grade');
+                        //     alert('自动分级完成');
+                        //     this.getCustomerList();
+                        // } catch (error) {
+                        //     console.error('自动分级失败:', error);
+                        //     alert('自动分级失败，请稍后重试');
+                        // }
+                        
+                        // 模拟成功
+                        alert('自动分级完成');
+                        this.getCustomerList();
+                    },
+                    
+                    refreshCustomerLevel(customerId) {
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     await axios.post(`/api/customer/level/refresh/${customerId}`);
+                        //     alert('等级刷新成功');
+                        //     this.getCustomerList();
+                        // } catch (error) {
+                        //     console.error('刷新等级失败:', error);
+                        //     alert('刷新等级失败，请稍后重试');
+                        // }
+                        
+                        // 模拟成功
+                        alert('等级刷新成功');
+                        this.getCustomerList();
+                    },
+                    
+                    closeEditLevelModal() {
+                        this.showEditLevelModal = false;
+                        this.currentCustomer = null;
+                        this.editLevelForm = {
+                            level: '0',
+                            reason: ''
+                        };
+                    },
+                    
+                    saveCustomerLevel() {
+                        if (!this.currentCustomer) return;
+                        
+                        if (!this.editLevelForm.reason) {
+                            alert('请输入调整原因');
+                            return;
+                        }
+                        
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     await axios.put(`/api/customer/level/${this.currentCustomer.customerId}`, this.editLevelForm);
+                        //     alert('客户等级调整成功');
+                        //     this.closeEditLevelModal();
+                        //     this.getCustomerList();
+                        // } catch (error) {
+                        //     console.error('调整客户等级失败:', error);
+                        //     alert('调整失败，请稍后重试');
+                        // }
+                        
+                        // 模拟成功
+                        alert('客户等级调整成功');
+                        this.closeEditLevelModal();
+                        this.getCustomerList();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

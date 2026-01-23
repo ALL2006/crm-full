@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM主页</title>
+    <!-- 强制内联核心样式 -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei";
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #f5f7fa;
+            overflow: hidden;
+        }
+        
+        /* 头部样式 */
+        .header {
+            height: 60px;
+            background: #409eff;
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .header-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+        .logout-btn {
+            margin-left: 20px;
+            padding: 5px 10px;
+            background: #fff;
+            color: #409eff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        /* 主体布局 */
+        .container {
+            display: flex;
+            height: calc(100vh - 60px);
+            width: 100%;
+        }
+        
+        /* 侧边栏（强制显示） */
+        .sidebar {
+            width: 200px;
+            background: #fff;
+            box-shadow: 2px 0 4px rgba(0, 0, 0, 0.05);
+            height: 100%;
+            flex-shrink: 0;
+        }
+        .menu-item {
+            height: 48px;
+            line-height: 48px;
+            padding-left: 20px;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        .menu-item:hover,
+        .menu-item.active {
+            background: #e8f4ff;
+            color: #409eff;
+            border-left: 3px solid #409eff;
+        }
+        
+        /* 内容区 */
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow: hidden;
+            height: 100%;
+            background: #f5f7fa;
+        }
+        .content-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+    </style>
+    <script src="./assets/js/vue.js"></script>
+    <script src="./assets/js/axios.js"></script>
+    <!-- 模拟数据文件 -->
+    <script type="module" src="./assets/js/mockData.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="header-title">CRM客户资源管理系统</div>
+            <div class="user-info">
+                <span>欢迎您，{{ userName }}</span>
+                <button class="logout-btn" @click="logout">退出登录</button>
+            </div>
+        </div>
+
+        <!-- 主体 -->
+        <div class="container">
+            <!-- 侧边栏（移除权限校验，强制显示所有菜单） -->
+            <div class="sidebar">
+                <div 
+                    class="menu-item" 
+                    :class="{ active: activePage === 'dashboard' }" 
+                    @click="navigateTo('dashboard')"
+                >
+                    数据概览
+                </div>
+                <div 
+                    class="menu-item" 
+                    :class="{ active: activePage === 'customer' }" 
+                    @click="navigateTo('customer')"
+                >
+                    客户管理
+                </div>
+                <div 
+                    class="menu-item" 
+                    :class="{ active: activePage === 'follow-up' }" 
+                    @click="navigateTo('follow-up')"
+                >
+                    客户跟进
+                </div>
+                <div 
+                    class="menu-item" 
+                    :class="{ active: activePage === 'statistics' }" 
+                    @click="navigateTo('statistics')"
+                >
+                    基础统计
+                </div>
+                <div 
+                    class="menu-item" 
+                    :class="{ active: activePage === 'customer-level' }" 
+                    @click="navigateTo('customer-level')"
+                >
+                    客户分级
+                </div>
+                <div 
+                    class="menu-item" 
+                    :class="{ active: activePage === 'interaction' }" 
+                    @click="navigateTo('interaction')"
+                >
+                    互动记录
+                </div>
+                <div 
+                    class="menu-item" 
+                    :class="{ active: activePage === 'salesman' }" 
+                    @click="navigateTo('salesman')"
+                >
+                    销售人员管理
+                </div>
+                <div 
+                    class="menu-item" 
+                    :class="{ active: activePage === 'password' }" 
+                    @click="navigateTo('password')"
+                >
+                    密码管理
+                </div>
+                <div 
+                    class="menu-item" 
+                    :class="{ active: activePage === 'login-log' }" 
+                    @click="navigateTo('login-log')"
+                >
+                    登录日志
+                </div>
+            </div>
+
+            <!-- 内容区 -->
+            <div class="content">
+                <iframe class="content-iframe" :src="iframeSrc"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Vue.config.productionTip = false;
+        
+        new Vue({
+            el: '#app',
+            data: {
+                userName: '',
+                activePage: 'dashboard',
+                iframeSrc: './pages/dashboard.html'
+            },
+            created() {
+                // 检查登录
+                const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+                if (!user.no) {
+                    window.location.href = './login.html';
+                    return;
+                }
+                
+                this.userName = user.name || '未知用户';
+                
+                // 预留接口 - 实际开发时替换为真实接口调用
+                // this.getUserInfo();
+            },
+            methods: {
+                navigateTo(page) {
+                    this.activePage = page;
+                    this.iframeSrc = `./pages/${page}.html`;
+                },
+                logout() {
+                    // 预留接口 - 实际开发时替换为真实接口调用
+                    // axios.post('/api/logout')
+                    //     .then(() => {
+                    //         localStorage.clear();
+                    //         window.location.href = './login.html';
+                    //     })
+                    //     .catch(() => {
+                    //         localStorage.clear();
+                    //         window.location.href = './login.html';
+                    //     });
+                    
+                    // 使用模拟退出
+                    localStorage.clear();
+                    window.location.href = './login.html';
+                },
+                // 预留接口 - 获取用户信息
+                getUserInfo() {
+                    // axios.get('/api/user/info')
+                    //     .then(res => {
+                    //         this.userName = res.data.name;
+                    //     })
+                    //     .catch(() => {
+                    //         localStorage.clear();
+                    //         window.location.href = './login.html';
+                    //     });
+                }
+            }
+        });
+    </script>
+</body>
+</html>

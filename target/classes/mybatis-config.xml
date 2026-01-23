@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE configuration
+        PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+
+    <settings>
+        <!--默认的日志输出-->
+        <setting name="logImpl" value="STDOUT_LOGGING"/>
+        <!-- 下划线风格转换为驼峰命名 -->
+        <setting name="mapUnderscoreToCamelCase" value="true"/>
+    </settings>
+
+    <!-- 连接环境 -->
+    <environments default="development">
+        <environment id="development">
+            <transactionManager type="JDBC"/>
+            <dataSource type="POOLED">
+                <property name="driver" value="com.mysql.cj.jdbc.Driver"/>
+                <property name="url" value="jdbc:mysql://localhost:3306/crm?useUnicode=true&amp;characterEncoding=UTF-8"/>
+                <property name="username" value="root"/>
+                <property name="password" value="123456"/>
+            </dataSource>
+        </environment>
+    </environments>
+
+    <!-- 映射关系的文件 -->
+    <mappers>
+        <mapper resource="mapper/SalesmanMapper.xml"/>
+        <mapper resource="mapper/OperationLogMapper.xml"/>
+        <mapper resource="mapper/InteractionRecordMapper.xml"/>
+        <mapper resource="mapper/FollowRecordMapper.xml"/>
+        <mapper resource="mapper/FeedbackMapper.xml"/>
+        <mapper resource="mapper/CustomerMapper.xml"/>
+        <mapper resource="mapper/CustomerTagMapper.xml"/>
+        <mapper resource="mapper/CustomerGradeMapper.xml"/>
+    </mappers>
+</configuration>

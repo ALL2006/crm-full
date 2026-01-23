@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简易互动记录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei";
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #f5f7fa;
+            overflow: auto;
+            padding: 0;
+            margin: 0;
+        }
+        #interactionApp {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+        }
+        
+        /* 标题样式 */
+        h2 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        /* 搜索栏 */
+        .search-bar {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        
+        .btn-primary {
+            background-color: #409eff;
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            background-color: #66b1ff;
+        }
+        
+        .btn-success {
+            background-color: #67c23a;
+            color: #fff;
+        }
+        
+        .btn-success:hover {
+            background-color: #85ce61;
+        }
+        
+        /* 输入框样式 */
+        input, select {
+            height: 40px;
+            padding: 0 10px;
+            border: 1px solid #e6e6e6;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        /* 表格样式 */
+        .table-container {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background-color: #f5f7fa;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        tr:hover {
+            background-color: #fafafa;
+        }
+        
+        /* 记录类型标签 */
+        .type-tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #fff;
+        }
+        
+        .type-tag.interaction {
+            background-color: #409eff;
+        }
+        
+        .type-tag.after-sales {
+            background-color: #67c23a;
+        }
+        
+        /* 满意度标签 */
+        .satisfaction-tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+        
+        .satisfaction-tag.satisfied {
+            background-color: #f0f9eb;
+            color: #67c23a;
+            border: 1px solid #e1f3d8;
+        }
+        
+        .satisfaction-tag.general {
+            background-color: #fdf6ec;
+            color: #e6a23c;
+            border: 1px solid #faecd8;
+        }
+        
+        .satisfaction-tag.dissatisfied {
+            background-color: #fef0f0;
+            color: #f56c6c;
+            border: 1px solid #fbc4c4;
+        }
+        
+        /* 模态框样式 */
+        .modal-mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: #fff;
+            border-radius: 8px;
+            width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-title {
+            padding: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .modal-form {
+            padding: 20px;
+        }
+        
+        .modal-form-item {
+            margin-bottom: 20px;
+        }
+        
+        .modal-form-item label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .modal-form-item input,
+        .modal-form-item select,
+        .modal-form-item textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #e6e6e6;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .modal-form-item textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        
+        .modal-footer {
+            padding: 20px;
+            text-align: right;
+            border-top: 1px solid #eee;
+        }
+        
+        /* 加载/空数据 */
+        .loading-container,
+        .empty-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #999;
+            font-size: 14px;
+        }
+        
+        /* 操作按钮 */
+        .operate-btn {
+            padding: 4px 10px;
+            font-size: 12px;
+            margin-right: 5px;
+        }
+    </style>
+    <script src="../assets/js/vue.js"></script>
+    <script src="../assets/js/axios.js"></script>
+</head>
+<body>
+    <div id="interactionApp">
+        <!-- 搜索栏 -->
+        <div class="search-bar">
+            <input 
+                type="text" 
+                v-model="searchForm.keyword" 
+                placeholder="客户姓名/电话" 
+                style="width: 200px;"
+            >
+            <select v-model="searchForm.recordType" style="width: 150px;">
+                <option value="">全部类型</option>
+                <option value="0">互动记录</option>
+                <option value="1">售后反馈</option>
+            </select>
+            <select v-model="searchForm.satisfaction" style="width: 150px;">
+                <option value="">全部满意度</option>
+                <option value="0">不满意</option>
+                <option value="1">一般</option>
+                <option value="2">满意</option>
+            </select>
+            <button class="btn btn-primary" @click="getInteractionList">查询</button>
+            <button class="btn btn-success" @click="showAddModal = true">添加记录</button>
+        </div>
+        
+        <!-- 互动记录列表 -->
+        <div class="table-container">
+            <table v-if="!loading && interactionList.length > 0">
+                <thead>
+                    <tr>
+                        <th>客户ID</th>
+                        <th>客户姓名</th>
+                        <th>联系方式</th>
+                        <th>记录类型</th>
+                        <th>记录内容</th>
+                        <th>满意度</th>
+                        <th>处理人</th>
+                        <th>处理结果</th>
+                        <th>记录时间</th>
+                        <th>操作人</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="item in interactionList" :key="item.recordId">
+                        <td>{{ item.customerId }}</td>
+                        <td>{{ item.customerName }}</td>
+                        <td>{{ item.phone }}</td>
+                        <td>
+                            <span :class="['type-tag', getItemTypeClass(item.recordType)]">
+                                {{ getItemTypeText(item.recordType) }}
+                            </span>
+                        </td>
+                        <td>{{ item.content }}</td>
+                        <td v-if="item.recordType === '1'">
+                            <span :class="['satisfaction-tag', getSatisfactionClass(item.satisfaction)]">
+                                {{ getSatisfactionText(item.satisfaction) }}
+                            </span>
+                        </td>
+                        <td v-else>-</td>
+                        <td>{{ item.handler || '-' }}</td>
+                        <td>{{ item.handleResult || '-' }}</td>
+                        <td>{{ formatTime(item.recordTime) }}</td>
+                        <td>{{ item.operator }}</td>
+                        <td>
+                            <button class="btn btn-primary operate-btn" @click="showDetailModal = true; currentRecord = item">详情</button>
+                            <button class="btn btn-primary operate-btn" @click="showEditModal = true; currentRecord = item">编辑</button>
+                            <button class="btn btn-danger operate-btn" @click="deleteRecord(item.recordId)">删除</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div v-if="loading" class="loading-container">加载中...</div>
+            <div v-if="!loading && interactionList.length === 0" class="empty-container">
+                暂无互动记录数据
+            </div>
+        </div>
+        
+        <!-- 记录详情弹窗 -->
+        <div v-if="showDetailModal" class="modal-mask">
+            <div class="modal-content">
+                <div class="modal-title">记录详情</div>
+                <div class="modal-form">
+                    <div class="modal-form-item">
+                        <label>客户名称</label>
+                        <input type="text" :value="currentRecord?.customerName" disabled>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>联系方式</label>
+                        <input type="text" :value="currentRecord?.phone" disabled>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>记录类型</label>
+                        <input type="text" :value="getItemTypeText(currentRecord?.recordType)" disabled>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>记录内容</label>
+                        <textarea :value="currentRecord?.content" disabled></textarea>
+                    </div>
+                    <div class="modal-form-item" v-if="currentRecord?.recordType === '1'">
+                        <label>满意度</label>
+                        <input type="text" :value="getSatisfactionText(currentRecord?.satisfaction)" disabled>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>处理人</label>
+                        <input type="text" :value="currentRecord?.handler || '-'" disabled>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>处理结果</label>
+                        <textarea :value="currentRecord?.handleResult || '-'" disabled></textarea>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>记录时间</label>
+                        <input type="text" :value="formatTime(currentRecord?.recordTime)" disabled>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>操作人</label>
+                        <input type="text" :value="currentRecord?.operator" disabled>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" @click="showDetailModal = false">关闭</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 添加/编辑记录弹窗 -->
+        <div v-if="showAddModal || showEditModal" class="modal-mask">
+            <div class="modal-content">
+                <div class="modal-title">{{ showEditModal ? '编辑记录' : '添加记录' }}</div>
+                <div class="modal-form">
+                    <div class="modal-form-item">
+                        <label>客户</label>
+                        <select v-model="formData.customerId">
+                            <option value="">请选择客户</option>
+                            <option v-for="customer in customerList" :key="customer.customerId" :value="customer.customerId">
+                                {{ customer.customerName }} ({{ customer.phone }})
+                            </option>
+                        </select>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>记录类型</label>
+                        <select v-model="formData.recordType" @change="onRecordTypeChange">
+                            <option value="0">互动记录</option>
+                            <option value="1">售后反馈</option>
+                        </select>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>记录内容</label>
+                        <textarea v-model="formData.content" placeholder="请输入记录内容"></textarea>
+                    </div>
+                    <div class="modal-form-item" v-if="formData.recordType === '1'">
+                        <label>满意度</label>
+                        <select v-model="formData.satisfaction">
+                            <option value="0">不满意</option>
+                            <option value="1">一般</option>
+                            <option value="2">满意</option>
+                        </select>
+                    </div>
+                    <div class="modal-form-item">
+                        <label>处理人</label>
+                        <input type="text" v-model="formData.handler" placeholder="请输入处理人">
+                    </div>
+                    <div class="modal-form-item">
+                        <label>处理结果</label>
+                        <textarea v-model="formData.handleResult" placeholder="请输入处理结果"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-default" @click="closeModal">取消</button>
+                    <button class="btn btn-primary" @click="saveRecord">{{ showEditModal ? '保存' : '添加' }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Vue.config.productionTip = false;
+        
+        // 模拟数据
+        const interactionMock = {
+            code: 200,
+            data: {
+                list: [
+                    {
+                        recordId: 1,
+                        customerId: 1,
+                        customerName: '赵潜在',
+                        phone: '13900139001',
+                        recordType: '0',
+                        content: '发送节日祝福短信',
+                        satisfaction: null,
+                        handler: '',
+                        handleResult: '',
+                        recordTime: '2024-06-10 10:30:00',
+                        operator: '李销售'
+                    },
+                    {
+                        recordId: 2,
+                        customerId: 2,
+                        customerName: '钱正式',
+                        phone: '13900139002',
+                        recordType: '1',
+                        content: '反馈产品使用问题',
+                        satisfaction: '2',
+                        handler: '王技术',
+                        handleResult: '问题已解决',
+                        recordTime: '2024-06-09 14:20:00',
+                        operator: '李销售'
+                    },
+                    {
+                        recordId: 3,
+                        customerId: 3,
+                        customerName: '孙忠诚',
+                        phone: '13900139003',
+                        recordType: '0',
+                        content: '邀请参加产品发布会',
+                        satisfaction: null,
+                        handler: '',
+                        handleResult: '',
+                        recordTime: '2024-06-08 09:45:00',
+                        operator: '王销售'
+                    }
+                ]
+            }
+        };
+        
+        const customerListMock = {
+            code: 200,
+            data: [
+                { customerId: 1, customerName: '赵潜在', phone: '13900139001' },
+                { customerId: 2, customerName: '钱正式', phone: '13900139002' },
+                { customerId: 3, customerName: '孙忠诚', phone: '13900139003' }
+            ]
+        };
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            new Vue({
+                el: '#interactionApp',
+                data: {
+                    loading: false,
+                    searchForm: {
+                        keyword: '',
+                        recordType: '',
+                        satisfaction: ''
+                    },
+                    interactionList: [],
+                    customerList: [],
+                    currentRecord: null,
+                    showDetailModal: false,
+                    showAddModal: false,
+                    showEditModal: false,
+                    formData: {
+                        recordId: '',
+                        customerId: '',
+                        recordType: '0',
+                        content: '',
+                        satisfaction: '1',
+                        handler: '',
+                        handleResult: ''
+                    }
+                },
+                mounted() {
+                    this.getInteractionList();
+                    this.getCustomerList();
+                },
+                methods: {
+                    formatTime(time) {
+                        if (!time) return '';
+                        return new Date(time).toLocaleString();
+                    },
+                    
+                    getItemTypeText(type) {
+                        const map = {
+                            '0': '互动记录',
+                            '1': '售后反馈'
+                        };
+                        return map[type] || '未知';
+                    },
+                    
+                    getItemTypeClass(type) {
+                        const map = {
+                            '0': 'interaction',
+                            '1': 'after-sales'
+                        };
+                        return map[type] || '';
+                    },
+                    
+                    getSatisfactionText(satisfaction) {
+                        const map = {
+                            '0': '不满意',
+                            '1': '一般',
+                            '2': '满意'
+                        };
+                        return map[satisfaction] || '-';
+                    },
+                    
+                    getSatisfactionClass(satisfaction) {
+                        const map = {
+                            '0': 'dissatisfied',
+                            '1': 'general',
+                            '2': 'satisfied'
+                        };
+                        return map[satisfaction] || '';
+                    },
+                    
+                    getInteractionList() {
+                        this.loading = true;
+                        
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     const res = await axios.get('/api/interaction/list', {
+                        //         params: this.searchForm
+                        //     });
+                        //     this.interactionList = res.data;
+                        // } catch (error) {
+                        //     console.error('获取互动记录列表失败:', error);
+                        //     alert('获取互动记录失败，请刷新页面重试');
+                        // } finally {
+                        //     this.loading = false;
+                        // }
+                        
+                        // 使用模拟数据
+                        setTimeout(() => {
+                            this.interactionList = interactionMock.data.list;
+                            this.loading = false;
+                        }, 500);
+                    },
+                    
+                    getCustomerList() {
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     const res = await axios.get('/api/customer/list');
+                        //     this.customerList = res.data;
+                        // } catch (error) {
+                        //     console.error('获取客户列表失败:', error);
+                        // }
+                        
+                        // 使用模拟数据
+                        this.customerList = customerListMock.data;
+                    },
+                    
+                    onRecordTypeChange() {
+                        // 当记录类型改变时，可以重置相关字段
+                        if (this.formData.recordType === '0') {
+                            this.formData.satisfaction = null;
+                        } else {
+                            this.formData.satisfaction = '1';
+                        }
+                    },
+                    
+                    closeModal() {
+                        this.showAddModal = false;
+                        this.showEditModal = false;
+                        this.currentRecord = null;
+                        this.formData = {
+                            recordId: '',
+                            customerId: '',
+                            recordType: '0',
+                            content: '',
+                            satisfaction: '1',
+                            handler: '',
+                            handleResult: ''
+                        };
+                    },
+                    
+                    saveRecord() {
+                        // 表单验证
+                        if (!this.formData.customerId) {
+                            alert('请选择客户');
+                            return;
+                        }
+                        if (!this.formData.content) {
+                            alert('请输入记录内容');
+                            return;
+                        }
+                        
+                        // 预留接口 - 实际开发时替换为真实接口调用
+                        // try {
+                        //     let res;
+                        //     if (this.showEditModal) {
+                        //         res = await axios.put(`/api/interaction/${this.formData.recordId}`, this.formData);
+                        //     } else {
+                        //         res = await axios.post('/api/interaction', this.formData);
+                        //     }
+                        //     alert(this.showEditModal ? '记录更新成功' : '记录添加成功');
+                        //     this.closeModal();
+                        //     this.getInteractionList();
+                        // } catch (error) {
+                        //     console.error('保存记录失败:', error);
+                        //     alert('保存失败，请稍后重试');
+                        // }
+                        
+                        // 模拟成功
+                        alert(this.showEditModal ? '记录更新成功' : '记录添加成功');
+                        this.closeModal();
+                        this.getInteractionList();
+                    },
+                    
+                    deleteRecord(recordId) {
+                        if (confirm('确定要删除这条记录吗？')) {
+                            // 预留接口 - 实际开发时替换为真实接口调用
+                            // try {
+                            //     await axios.delete(`/api/interaction/${recordId}`);
+                            //     alert('记录删除成功');
+                            //     this.getInteractionList();
+                            // } catch (error) {
+                            //     console.error('删除记录失败:', error);
+                            //     alert('删除失败，请稍后重试');
+                            // }
+                            
+                            // 模拟成功
+                            alert('记录删除成功');
+                            this.getInteractionList();
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

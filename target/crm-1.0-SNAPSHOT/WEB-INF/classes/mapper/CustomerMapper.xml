@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zpark.crm.dao.CustomerMapper">
+
+    <insert id="insertCustomer">
+        insert into crm_customer(
+            `customer_name`,
+            `phone`,
+            `wechat`,
+            `email`,
+            `industry`,
+            `customer_type`,
+            `source_channel`,
+            `region`,
+            `create_salesman_id`,
+            `create_time`
+        )values(
+            #{customerName},
+            #{phone},
+            #{wechat},
+            #{email},
+            #{industry},
+            #{customerType},
+            #{sourceChannel},
+            #{region},
+            #{createSalesmanId},
+            #{createTime}
+        )
+    </insert>
+
+    <select id="selectAll" resultType="com.zpark.crm.entity.Customer">
+        select * from crm_customer
+    </select>
+
+    <select id="selectLikeName" resultType="com.zpark.crm.entity.Customer">
+        select * from crm_customer where customer_name like concat('%',#{name},'%')
+    </select>
+
+    <select id="selectLikePhone" resultType="com.zpark.crm.entity.Customer">
+        select * from crm_customer where phone like concat('%',#{phone},'%')
+    </select>
+
+    <select id="selectBySourceChannel" resultType="com.zpark.crm.entity.Customer">
+        select * from crm_customer where source_channel=#{sourceChannel}
+    </select>
+
+    <select id="selectByCustomerType" resultType="com.zpark.crm.entity.Customer">
+        select * from crm_customer where customer_type=#{customerType}
+    </select>
+
+    <select id="selectLikeNameOrPhone" resultType="com.zpark.crm.entity.Customer">
+        select * from crm_customer where customer_name like concat('%',#{keyword},'%') or phone like concat('%',#{keyword},'%')
+    </select>
+</mapper>

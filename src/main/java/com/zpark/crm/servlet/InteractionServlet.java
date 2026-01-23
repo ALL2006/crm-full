@@ -1,7 +1,6 @@
 package com.zpark.crm.servlet;
 
 import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -15,7 +14,6 @@ import java.io.IOException;
  * - 客户记录信息详情           /interaction/detail    detail()
  * - 客户交互记录列表           /interaction/list    list()
  */
-@WebServlet("/interaction/*")
 public class InteractionServlet extends HttpServlet {
 
     @Override

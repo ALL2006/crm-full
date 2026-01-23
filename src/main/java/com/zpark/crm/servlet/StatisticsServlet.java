@@ -6,15 +6,12 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
-import javax.servlet.annotation.WebServlet;
-
 /**
  * 统计分析模块
  * - 客户数量统计           /statistics/customerCount    customerCount()
  * - 客户跟进情况的统计分析   /statistics/followStatus    followStatus()
  * - 客户的性别统计分析       /statistics/gender    gender()
  */
-@WebServlet("/statistics/*")
 public class StatisticsServlet extends HttpServlet {
 
     @Override

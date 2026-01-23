@@ -7,7 +7,6 @@ import com.zpark.crm.service.SalesmanService;
 import com.zpark.crm.service.impl.SalesmanServiceImpl;
 
 import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -24,8 +23,6 @@ import java.util.List;
  * -- 列表查询     /salesman/list          list()
  *
  */
-
-@WebServlet("/salesman/*")
 public class SalesmanServlet extends HttpServlet {
     // 声明所需要的业务层对象
     private SalesmanService  salesmanService = new SalesmanServiceImpl();

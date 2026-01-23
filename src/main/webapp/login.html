@@ -77,10 +77,17 @@
         // 设置 axios 基础路径，自动适配部署路径
         (function() {
             var path = window.location.pathname;
-            // 获取当前路径的最后一部分之前的路径
+            // 获取当前路径的基础路径
+            // 例如: /crm/login.html -> /crm
+            // 例如: /login.html -> (空)
             var basePath = path.substring(0, path.lastIndexOf('/'));
+            // 去除末尾的斜杠（如果有）
+            if (basePath.endsWith('/')) {
+                basePath = basePath.slice(0, -1);
+            }
             axios.defaults.baseURL = basePath;
             console.log('Axios baseURL set to:', axios.defaults.baseURL);
+            console.log('Will request /auth/login as:', basePath + '/auth/login');
         })();
 
         Vue.config.productionTip = false;
